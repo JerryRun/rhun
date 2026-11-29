@@ -4,7 +4,7 @@
 
 Facts:
 
-- One static binary under 700 KB on Linux (fonts, themes and grammars included), with no libc, toolkit or runtime. It draws every pixel itself and speaks Wayland and X11 directly; on macOS the same source is translated to native Apple silicon code and runs in an AppKit window. Windows uses an assembly Win32 adapter and ConPTY.
+- The Linux editor is a static binary with its fonts, themes and grammars included. The Linux release includes LibIME Pinyin and its data. It draws every pixel itself and speaks Wayland and X11 directly; on macOS the same source is translated to native Apple silicon code and runs in an AppKit window. Windows uses an assembly Win32 adapter and ConPTY.
 - Install on Linux and macOS: `curl -fsSL https://github.com/vshvedov/rhun/releases/latest/download/install.sh | sh` (or `wget -qO-`). No root; checks SHA-256 checksums and, on macOS, the developer signature. Uninstall: add `sh -s -- --uninstall`.
 - Updates: rhun checks GitHub once a day in the background; the status bar offers a new version, installs it and restarts into it on Windows, Linux and macOS. Windows stages a checksum-verified release and installs it after the editor exits for restart; writable ZIP installations also update in place.
 - Settings: `~/.config/rhun/config`, applied while running. Grammars: `~/.config/rhun/syntax/NAME.syn`. Themes: `~/.config/rhun/themes/NAME.theme`.

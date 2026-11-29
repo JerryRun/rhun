@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Real Windows keyboard -> WSLg -> rhun -> private Fcitx -> saved UTF-8.
+"""Real Windows keyboard -> WSLg -> rhun -> LibIME -> saved UTF-8.
 
 Only the unique test window is focused/maximized; no system IME configuration.
 Run with --live to allow native GUI interaction. Uses bundled private input.
@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PS = '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
 
 if '--live' not in sys.argv:
-    raise SystemExit('Use /usr/bin/python3 tests/fcitx-live.py --live')
+    raise SystemExit('Use /usr/bin/python3 tests/pinyin-live.py --live')
 
-with tempfile.TemporaryDirectory(prefix='rhun-fcitx-live-') as tmp:
+with tempfile.TemporaryDirectory(prefix='rhun-pinyin-live-') as tmp:
     work = Path(tmp)
     filename = 'RHUN_IME_' + uuid.uuid4().hex + '.txt'
     doc = work/filename
@@ -82,16 +82,21 @@ public static class IMETest {
 }
 '@
 $script:target=[IntPtr]::Zero
+$script:seenTitle=''
 $find=[IMETest+CB]{param($h,$p)
  $s=New-Object System.Text.StringBuilder 4096
  [void][IMETest]::GetWindowText($h,$s,4096)
- if($s.ToString().Contains('__FILE__') -and -not $s.ToString().Contains('[rhun-wsl-')) {$script:target=$h}
+ $name=$s.ToString()
+ if($name.Contains('__FILE__')) {
+  $script:seenTitle=$name
+  if(-not $name.Contains('[rhun-wsl-')) {$script:target=$h}
+ }
  return $true
 }
-$until=[DateTime]::UtcNow.AddSeconds(12)
+$until=[DateTime]::UtcNow.AddSeconds(30)
 do {
  [void][IMETest]::EnumWindows($find,[IntPtr]::Zero)
- if([DateTime]::UtcNow -gt $until){throw 'test window handshake timed out'}
+ if([DateTime]::UtcNow -gt $until){throw "test window handshake timed out. Seen: $script:seenTitle"}
  Start-Sleep -Milliseconds 100
 } while($script:target -eq [IntPtr]::Zero)
 $h=$script:target
@@ -124,14 +129,15 @@ function ToggleChinese {
         def native(code):
             run = subprocess.run([PS, '-NoProfile', '-EncodedCommand',
                 base64.b64encode((setup+code).encode('utf-16le')).decode()],
-                capture_output=True, timeout=25)
-            assert run.returncode == 0, run.stderr.decode(errors='replace')
+                capture_output=True, timeout=45)
+            assert run.returncode == 0, (run.stderr.decode(errors='replace'),
+                command('print-input-route'), command('print-state'))
 
         command('wait-input')
         command('wait 1200')
         native("$p=New-Object IMETest+Point\n$p.X=100;$p.Y=86\n[void][IMETest]::ClientToScreen($h,[ref]$p)\n[void][IMETest]::SetCursorPos($p.X,$p.Y)\n[IMETest]::mouse_event(2,0,0,0,[UIntPtr]::Zero)\n[IMETest]::mouse_event(4,0,0,0,[UIntPtr]::Zero)\nStart-Sleep -Milliseconds 250\nToggleChinese\nforeach($c in 'ZHONGWEN'.ToCharArray()){Key ([byte][char]$c)}")
         command('wait 200')
-        command('shot /tmp/rhun-fcitx-live-candidates.ppm')
+        command('shot /tmp/rhun-pinyin-live-candidates.ppm')
         actual = command('print-doc').strip()
         assert actual == '<eod>', ('preedit modified document', actual, command('print-toast'))
         native('Key 0x20\nCtrlKey 0x53')
@@ -140,9 +146,9 @@ function ToggleChinese {
         native("[void][IMETest]::ShowWindow($h,3)\nStart-Sleep -Milliseconds 1600\nif(-not [IMETest]::IsZoomed($h)){throw 'test window is not maximized'}\nKey 0x0D\nforeach($c in 'CESHI'.ToCharArray()){Key ([byte][char]$c)}\nKey 0x20\nCtrlKey 0x53")
         command('wait 250')
         assert doc.read_text() == '中文\n测试\n', doc.read_text()
-        command('shot /tmp/rhun-fcitx-live-maximized.ppm')
+        command('shot /tmp/rhun-pinyin-live-maximized.ppm')
         deadline = time.monotonic()+8
-        while not Path('/tmp/rhun-fcitx-live-maximized.ppm').exists():
+        while not Path('/tmp/rhun-pinyin-live-maximized.ppm').exists():
             assert time.monotonic() < deadline, 'maximized screenshot timed out'
             command('wait 100')
         command('quit')

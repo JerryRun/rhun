@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Install a release in scratch HOME and type Chinese through the normal binary.
 
-Uses the packaged engine, Python and D-Bus, without the personal launcher or
-system input method changes. Also exercises Settings enable/disable/re-enable.
+Uses the statically linked engine and packaged data. Also exercises Settings enable/disable/re-enable.
 """
 import configparser
 import hashlib
@@ -29,7 +28,7 @@ class InstalledInput(unittest.TestCase):
         if external:
             cls.url = external
             return
-        if not (RUNTIME / 'usr/bin/python3.12').is_file():
+        if not all((RUNTIME / name).is_file() for name in ('sc.dict', 'zh_CN.lm')):
             raise RuntimeError('Run /usr/bin/python3 tools/package-ime.py first')
         cls.fixture = tempfile.TemporaryDirectory(prefix='rhun-ime-release-')
         base = Path(cls.fixture.name)
@@ -65,7 +64,7 @@ class InstalledInput(unittest.TestCase):
             '[files]\nrestore_session=false\nrestore_project=false\n'
             '[terminal]\nshell=/bin/sh\n')
         self.env = {key: value for key, value in os.environ.items()
-                    if not key.startswith('RHUN_FCITX') and key not in
+                    if key not in
                     ('PYTHONHOME', 'PYTHONPATH', 'DBUS_SESSION_BUS_ADDRESS')}
         self.env.update(HOME=str(self.work), XDG_CONFIG_HOME=str(self.work / 'config'),
             XDG_STATE_HOME=str(self.work / 'state'), XDG_DATA_HOME=str(self.work / 'data'),
@@ -73,16 +72,7 @@ class InstalledInput(unittest.TestCase):
         self.exe = self.work / '.local/bin/rhun'
 
     def tearDown(self):
-        # The app closes its input pipe; the helper then stops its engine/bus and
-        # saves the user dictionary before the temporary HOME is removed.
-        for attempt in range(30):
-            try:
-                self.tmp.cleanup()
-                break
-            except OSError:
-                if attempt == 29:
-                    raise
-                time.sleep(.1)
+        self.tmp.cleanup()
 
     def install(self, *args):
         result = subprocess.run(['sh', str(ROOT / 'install.sh'), '--no-modify-path',
@@ -102,7 +92,9 @@ class InstalledInput(unittest.TestCase):
         try:
             deadline = time.monotonic() + 12
             while not control.exists():
-                self.assertIsNone(proc.poll())
+                if proc.poll() is not None:
+                    stdout, stderr = proc.communicate()
+                    self.fail(f'rhun exited before opening control: {stdout}{stderr}')
                 self.assertLess(time.monotonic(), deadline)
                 time.sleep(.02)
             client.connect(str(control))
@@ -122,10 +114,8 @@ class InstalledInput(unittest.TestCase):
                 if action == 'wait-ime':
                     deadline = time.monotonic() + 12
                     while command('print-input').strip() != '1':
-                        log = self.config.parent / 'ime/engine.log'
-                        diagnostics = log.read_text(errors='replace')[-4000:] if log.exists() else ''
                         self.assertLess(time.monotonic(), deadline,
-                            'Pinyin startup timed out: ' + command('print-toast') + diagnostics)
+                            'Pinyin startup timed out: ' + command('print-toast'))
                         command('wait 50')
                 else:
                     output.append(command(action))
@@ -136,10 +126,7 @@ class InstalledInput(unittest.TestCase):
             client.close()
             if proc.poll() is None:
                 proc.terminate()
-                proc.wait(timeout=5)
-        log = self.config.parent / 'ime/engine.log'
-        if log.exists():
-            self.last_diagnostics += log.read_text(errors='replace')[-5000:]
+                proc.communicate(timeout=5)
         return ''.join(output)
 
     def enabled(self):
@@ -150,8 +137,7 @@ class InstalledInput(unittest.TestCase):
     def test_install_choice_and_normal_launch(self):
         self.install('--chinese-input')
         self.assertTrue(self.enabled())
-        self.assertTrue((self.work / '.local/share/rhun/ime/usr/bin/fcitx5').is_file())
-        # Hostile Python environment cannot redirect the bundled interpreter.
+        self.assertTrue((self.work / '.local/share/rhun/ime/sc.dict').is_file())
         self.env.update(PYTHONHOME='/missing/conda', PYTHONPATH='/missing/python')
         out = self.run_editor(['wait-ime', 'key ctrl+alt+space', 'wait 120',
             'type zhongwen', 'wait 300', 'print-doc', 'key space', 'wait 200', 'print-doc'])
@@ -180,11 +166,20 @@ class InstalledInput(unittest.TestCase):
         self.assertTrue(self.enabled())
         self.assertIn('English', out)
         self.assertIn('测试', out)
+        self.assertNotIn('rhun Pinyin:', self.last_diagnostics)
 
     def test_missing_runtime_restores_keyboard(self):
         self.install('--chinese-input')
         (self.work / '.local/share/rhun/ime').unlink()
         out = self.run_editor(['wait 1000', 'print-toast', 'type fallback', 'print-doc'])
+        self.assertIn('normal keyboard input restored', out)
+        self.assertIn('fallback', out)
+
+    def test_corrupt_dictionary_restores_keyboard(self):
+        self.install('--chinese-input')
+        (self.work / '.local/share/rhun/ime/sc.dict').write_bytes(b'invalid')
+        out = self.run_editor(['print-input', 'print-toast', 'type fallback', 'print-doc'])
+        self.assertTrue(out.startswith('0\n'), out)
         self.assertIn('normal keyboard input restored', out)
         self.assertIn('fallback', out)
 
@@ -195,7 +190,7 @@ class InstalledInput(unittest.TestCase):
         (self.work / '.local/share/rhun/ime').unlink()
         self.install('--update', '--target', str(self.exe), '--version', VERSION)
         self.assertTrue(self.enabled())
-        self.assertTrue((self.work / '.local/share/rhun/ime/usr/bin/fcitx5').is_file())
+        self.assertTrue((self.work / '.local/share/rhun/ime/sc.dict').is_file())
         self.install('--uninstall')
         self.assertFalse(self.exe.exists())
         self.assertFalse((self.work / '.local/share/rhun/ime').exists())

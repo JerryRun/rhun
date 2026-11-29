@@ -183,7 +183,7 @@ FN setting_applied
     lea rcx, [rip + cfg_chinese_input]
     cmp rax, rcx
     jne .Lset_not_chinese_input
-    call fcitx_apply
+    call pinyin_apply
     jmp 9f
 .Lset_not_chinese_input:
     lea rcx, [rip + cfg_chinese_toggle_key]

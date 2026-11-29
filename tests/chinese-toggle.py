@@ -25,7 +25,6 @@ class ChineseToggle(unittest.TestCase):
             script.write_text('\n'.join(['cmd new_file', *actions, 'quit', '']))
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(work / 'config'),
                        XDG_STATE_HOME=str(work / 'state'))
-            env.pop('RHUN_FCITX_ROOT', None)
             result = subprocess.run([str(EXE), tmp, '--headless', '1000x700',
                                      '--scale', '1', '--script', str(script)], env=env,
                                     capture_output=True, text=True, timeout=15)

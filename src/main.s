@@ -112,8 +112,8 @@ FN main
     je 2f
     mov dword ptr [rip + g_remote_window], 1
 2:  call app_init
-    # Establish private input ownership before a native window can enable its IME.
-    call fcitx_start
+    # Establish Pinyin ownership before a native window can enable its IME.
+    call pinyin_start
     cmp dword ptr [rip + opt_headless], 0
     jne .Lm_headless
     # a window not started from a terminal: the login shell tells its environment (uproc.s) while
@@ -174,7 +174,7 @@ FN main
     jmp .Lm_exit
 3:  call loop_run
 .Lm_exit:
-    call fcitx_stop
+    call pinyin_stop
     mov dword ptr [rip + g_quit], 1
     call app_clip_reset
     call headless_clip_reset

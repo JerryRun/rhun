@@ -157,7 +157,7 @@ FN ime_pointer
     jae .Lime_pointer_yes
     mov edi, eax
     sub rsp, 8
-    call fcitx_select
+    call pinyin_select
     add rsp, 8
 .Lime_pointer_yes:
     mov dword ptr [rip + ime_pointer_held], 1
@@ -165,7 +165,7 @@ FN ime_pointer
     ret
 .Lime_pointer_cancel:
     sub rsp, 8
-    call fcitx_cancel
+    call pinyin_cancel
     add rsp, 8
 .Lime_pointer_no:
     xor eax, eax

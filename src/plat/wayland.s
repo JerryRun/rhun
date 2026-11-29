@@ -1432,7 +1432,7 @@ wl_ti_event:
 .Lti_leave:
     mov dword ptr [rip + ti_entered], 0
     call wl_ti_cursor
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz .Lti_ret
     xor edi, edi
@@ -1452,7 +1452,7 @@ wl_ti_event:
     mov [rip + ti_commit_len], eax
     jmp .Lti_ret
 .Lti_done:
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz .Lti_clear_pending
     mov esi, [rip + ti_commit_len]
@@ -1497,7 +1497,7 @@ wl_ti_cursor:
     PROLOGUE 16
     cmp dword ptr [rip + id_ti], 0
     je 9f
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     setz al
     movzx eax, al
@@ -1514,7 +1514,7 @@ wl_ti_cursor:
 .Lti_disable:
     MSG [rip + id_ti], 2          # disable while the private engine owns keys
     END
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz .Lti_commit_mode
     xor edi, edi

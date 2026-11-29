@@ -3,8 +3,8 @@
 set -euo pipefail
 
 case "${1:-}" in
-    update|install) phase=$1 ;;
-    *) echo "usage: $0 update|install" >&2; exit 2 ;;
+    update|install|libime) phase=$1 ;;
+    *) echo "usage: $0 update|install|libime" >&2; exit 2 ;;
 esac
 # shellcheck source=/dev/null
 . /etc/os-release
@@ -32,6 +32,11 @@ apt_options=(
 export DEBIAN_FRONTEND=noninteractive
 if [[ $phase == update ]]; then
     apt-get "${apt_options[@]}" --error-on=any update
+elif [[ $phase == libime ]]; then
+    apt-get "${apt_options[@]}" --yes --no-install-recommends install \
+        g++ cmake ninja-build extra-cmake-modules gettext libfmt-dev libuv1-dev \
+        libboost-iostreams-dev libboost-filesystem-dev libboost-regex-dev \
+        libzstd-dev zlib1g-dev liblzma-dev libbz2-dev
 else
     apt-get "${apt_options[@]}" --yes --no-install-recommends install \
         binutils curl wget git python3 python3-pil xvfb openbox xdotool x11-utils sway weston \

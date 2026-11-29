@@ -408,7 +408,7 @@ FN xim_sync
     PROLOGUE
     cmp dword ptr [rip + state], XS_READY
     jne 9f
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     setz al
     movzx eax, al
@@ -642,7 +642,7 @@ message:
     jz 9f
     jmp .Lxm_sync
 .Lxm_commit:
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jz .Lxm_native_commit
     test word ptr [rbx + 8], 1
@@ -701,7 +701,7 @@ message:
     call send
     jmp 9f
 .Lxm_pe_done:
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz 9f
     mov dword ptr [rip + pe_len], 0
@@ -710,7 +710,7 @@ message:
     call ime_preedit
     jmp 9f
 .Lxm_pe_draw:
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz 9f
     # caret, first changed character, changed count, status (1: no string), string

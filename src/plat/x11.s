@@ -424,7 +424,7 @@ x_message:
     jmp .Lxm_ret
 .Lxm_key:
     # an input method takes key presses first and sends back the ones it does not use (xim.s)
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz .Lxm_private_key
     mov rdi, rbx

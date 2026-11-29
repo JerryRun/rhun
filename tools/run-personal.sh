@@ -32,8 +32,4 @@ export XDG_STATE_HOME="$profile/state"
 if [ -n "${WSL_INTEROP:-}" ] && [ -d /mnt/wslg ]; then
     export RHUN_WSL_WINDOW_FIX="${RHUN_WSL_WINDOW_FIX:-1}"
 fi
-if [ "${RHUN_INLINE_IME:-1}" != 0 ] && [ "$(uname -s)" = Linux ] &&
-   [ -x "$root/build/fcitx5/root/usr/bin/fcitx5" ]; then
-    exec "$root/tools/run-fcitx.sh" "$root/build/rhun" --wait "$@"
-fi
 exec "$root/build/rhun" "$@"

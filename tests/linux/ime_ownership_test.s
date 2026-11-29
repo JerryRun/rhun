@@ -1,9 +1,14 @@
-# Native IME ownership while the private helper starts, runs and stops.
+# Native IME ownership while the Pinyin engine owns the window.
 # Exercise production Wayland v1/v3 writers without a compositor or system changes.
 .include "rhun.inc"
 .bss
 io_stage: .long 0
+io_resets: .long 0
 .text
+FN rhun_pinyin_reset
+    inc dword ptr [rip + io_resets]
+    ret
+
 FN main
     PROLOGUE
     call keys_init
@@ -16,14 +21,10 @@ FN main
     mov dword ptr [rip + wl_ime_wire_manager], 0x303
     mov dword ptr [rip + wl_ime_wire_requested], 1
     mov dword ptr [rip + wl_ime_entered], 1
-    mov dword ptr [rip + fcitx_wire_pid], 1
-    mov dword ptr [rip + fcitx_wire_ready], 0
-    # Startup already owns suppression, even before the helper reports ready.
+    mov qword ptr [rip + pinyin_engine], 1
+    # The engine claims ownership immediately, even in its default English mode.
     mov dword ptr [rip + io_stage], 1
-    call fcitx_active
-    test eax, eax
-    jnz io_fail
-    call fcitx_owns_input
+    call pinyin_owns_input
     cmp eax, 1
     jne io_fail
     call wl_ime_sync
@@ -42,12 +43,8 @@ FN main
     jne io_fail
     cmp dword ptr [rip + wl_ime_entered], 0
     jne io_fail
-    # No native activation during startup or English mode, and no repeated wire writes.
+    # English mode suppresses native activation without repeated wire writes.
     mov dword ptr [rip + io_stage], 2
-    call wl_ime_sync
-    cmp dword ptr [rip + wl_paste_wire_output_len], 32
-    jne io_fail
-    mov dword ptr [rip + fcitx_wire_ready], 1
     call wl_ime_sync
     cmp dword ptr [rip + wl_paste_wire_output_len], 32
     jne io_fail
@@ -63,8 +60,7 @@ FN main
     jnz io_fail
     # Disable/failure returns ownership to native input.
     mov dword ptr [rip + io_stage], 3
-    mov dword ptr [rip + fcitx_wire_pid], 0
-    mov dword ptr [rip + fcitx_wire_ready], 0
+    mov qword ptr [rip + pinyin_engine], 0
     mov dword ptr [rip + wl_paste_wire_output_len], 0
     call wl_ime_sync
     cmp dword ptr [rip + wl_ime_wire_requested], 1
@@ -73,7 +69,7 @@ FN main
     jne io_fail
     # v3 disables and commits immediately, preserving the private preedit.
     mov dword ptr [rip + io_stage], 4
-    mov dword ptr [rip + fcitx_wire_pid], 1
+    mov qword ptr [rip + pinyin_engine], 1
     mov dword ptr [rip + wl_ime_wire_ti], 0x304
     mov dword ptr [rip + wl_ime_wire_ti_on], 1
     mov dword ptr [rip + wl_ime_wire_ti_entered], 1
@@ -110,12 +106,26 @@ FN main
     jne io_fail
     # v3 can re-enable after failure or an explicit setting change.
     mov dword ptr [rip + io_stage], 5
-    mov dword ptr [rip + fcitx_wire_pid], 0
+    mov qword ptr [rip + pinyin_engine], 0
     mov dword ptr [rip + wl_paste_wire_output_len], 0
     call wl_ti_cursor
     cmp dword ptr [rip + wl_ime_wire_ti_on], 1
     jne io_fail
     cmp dword ptr [rbx + 4], (8 << 16) | 1 # enable
+    jne io_fail
+    # An absolute host mode change clears composition once. Repeated reports
+    # of the same mode must preserve the preedit in the current focus.
+    mov dword ptr [rip + io_stage], 6
+    mov qword ptr [rip + pinyin_engine], 1
+    mov edi, 1
+    call pinyin_follow_host
+    mov edi, 1
+    call pinyin_follow_host
+    cmp dword ptr [rip + io_resets], 2  # target and initial mode
+    jne io_fail
+    mov edi, 0
+    call pinyin_follow_host
+    cmp dword ptr [rip + io_resets], 3
     jne io_fail
     mov edi, 1
     lea rsi, [rip + io_ok]
@@ -133,5 +143,5 @@ io_v1_commit: .long 0, 4
     .long 0
 io_v3_commit: .long 4
     .asciz "bad"
-io_ok: .ascii "ok native IME startup, English ownership, stale events and restoration\n"
+io_ok: .ascii "ok native IME ownership, stale events, restoration and host mode\n"
 .equ IO_OK_LEN, . - io_ok

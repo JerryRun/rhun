@@ -11,14 +11,13 @@ The normal installer also accepts --chinese-input to enable it during installati
 
     curl -fsSL https://github.com/JerryRun/rhun/releases/latest/download/install.sh | sh -s -- --chinese-input
 
-The release bundles an app-private Fcitx5 Pinyin engine, dictionaries, Python and D-Bus.
+The release statically links LibIME Pinyin. rhun reads the bundled dictionary and model when the setting is enabled.
 No separate setup script, launcher, system package installation or system input method
 configuration is needed. The engine is off by default. --no-chinese-input or the
 Settings switch turns it off. User dictionaries and state are kept in rhun's own
 configuration directory under ime/. Installed runtimes live in share/rhun/.
-The bundled runtime targets Linux x86-64.
-Installation and headless Chinese input/save have been verified on Ubuntu 22.04,
-Debian 12 and Alpine 3.24 x86-64, including private loader operation on musl.
+The Linux archive targets x86-64. See the source checkout’s tools/build-libime.sh
+for build instructions and share/rhun/ime/licenses/ for the bundled sources and notices.
 The installer needs curl or wget, tar/gzip and a SHA-256 utility. Both GNU wget
 and BusyBox wget are supported. A graphical session (such as WSLg) and usable
 Chinese font fallback are still required for normal desktop use.

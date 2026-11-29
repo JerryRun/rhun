@@ -294,8 +294,8 @@ A version containing a dash is published as a prerelease, excluded from automati
 Signed macOS releases and winget submission run only in the upstream repository. Its macOS job
 requires MACOS_CERT_P12, MACOS_CERT_PASSWORD, APPLE_API_KEY_P8, APPLE_API_KEY_ID and
 APPLE_API_ISSUER_ID. Fork releases skip that job without blocking Linux and Windows publication.
-The Linux archive includes the optional project-local WSL launch/setup scripts; see README-WSL.md
-inside the archive. Private Fcitx packages are downloaded separately, never installed system-wide.
+The Linux archive includes a static LibIME Pinyin backend and its dictionary and model.
+See README-WSL.md inside the archive for the setting and installer flag.
 
 ### Website
 

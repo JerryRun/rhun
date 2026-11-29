@@ -5,7 +5,7 @@ wl_ime_sync:
     PROLOGUE 16
     cmp dword ptr [rip + id_ti], 0
     jne .Lims_done
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jz .Lims_native
     cmp dword ptr [rip + ime_requested], 0
@@ -163,7 +163,7 @@ FN wl_ime_event
     mov ebx, edi
     mov r12, rsi
     mov r13, rdx
-    call fcitx_owns_input
+    call pinyin_owns_input
     test eax, eax
     jnz .Lime_event_done
     test ebx, ebx

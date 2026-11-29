@@ -12,6 +12,8 @@ class Auth(unittest.TestCase):
     def git(*args):subprocess.run([real,'-C',str(repo),*args],env=env,check=True,capture_output=True)
     git('init','-q','-b','main');git('config','user.name','Test');git('config','user.email','t@t');(repo/'a').write_text('a');git('add','.');git('commit','-qm','init');git('remote','add','origin','https://example.invalid/a.git');git('config','branch.main.remote','origin');git('config','branch.main.merge','refs/heads/main')
     c=p/'config/rhun/config';c.parent.mkdir(parents=True);c.write_text(NL.join(['[updates]','check=false','[ui]','agents_panel=false','']))
+    if env.get('RHUN_TEST_PINYIN'):
+     with c.open('a') as config:config.write(NL.join(['[editor]','chinese_input=true','chinese_follow_host=false','']))
     shim=['#!/usr/bin/env python3','import os,sys,subprocess','if "push" in sys.argv[1:]:',' u=subprocess.run([os.environ["GIT_ASKPASS"],"Username for https://example.invalid:"],capture_output=True,text=True)',' if u.returncode: sys.exit(1)',' v=subprocess.run([os.environ["GIT_ASKPASS"],"Password for https://example.invalid:"],capture_output=True,text=True)',' if v.returncode: sys.exit(1)',' open(os.path.join(os.environ["HOME"],"answer"),"w").write(u.stdout+v.stdout)',' sys.exit(0)','os.execv('+repr(real)+',['+repr(real)+']+sys.argv[1:])']
     (b/'git').write_text(NL.join(shim)+NL);(b/'git').chmod(0o755)
     cmds=['wait-git','cmd git_push','wait 800','print-palette']
@@ -19,7 +21,7 @@ class Auth(unittest.TestCase):
      cmds+=['key Escape']
     else:
      cmds+=['type test-user','wait 100']
-     if env.get('RHUN_FCITX_ROOT'):
+     if env.get('RHUN_TEST_PINYIN'):
       # Enter the password prompt with Chinese mode active: secrets must bypass IME.
       cmds+=['key ctrl+alt+space','wait 150']
      cmds+=['key Return','wait 800','print-palette','type test-token','key Return']

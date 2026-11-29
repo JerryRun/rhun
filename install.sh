@@ -235,9 +235,10 @@ unpack_linux() {
 place_binary() {
     dir=$(dirname "$1")
     mkdir -p "$dir"
-    # Keep the optional engine with every normal installation, so Settings can enable it offline.
-    # Versioned directories keep an already-running engine's libraries valid during an update.
-    if [ -x "$src/share/rhun/ime/usr/bin/fcitx5" ]; then
+    # Keep Pinyin data with every normal installation, so Settings can enable it offline.
+    # Keep versioned data available during updates and accept older archives.
+    if { [ -f "$src/share/rhun/ime/sc.dict" ] && [ -f "$src/share/rhun/ime/zh_CN.lm" ]; } ||
+        [ -x "$src/share/rhun/ime/usr/bin/fcitx5" ]; then
         ime_parent=$dir/rhun-runtime
         if [ "$(basename "$dir")" = bin ] &&
             mkdir -p "$(dirname "$dir")/share/rhun" 2>/dev/null; then

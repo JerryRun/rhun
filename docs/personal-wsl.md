@@ -3,8 +3,16 @@
 发布版正常安装后直接执行 rhun .，或解压发布包执行 bin/rhun .。
 中文输入在 Settings > Editor > Enable Chinese Pinyin input 中开启，
 也可在安装时指定 --chinese-input；无需额外启动脚本。
-源码开发时执行 ./build.sh release；准备发布运行时使用
-/usr/bin/python3 tools/package-ime.py，然后同样直接运行 build/rhun .。
+在 Ubuntu 24.04 上从源码构建带拼音的版本，依次执行以下命令。
+
+```sh
+sudo bash tools/setup-linux-desktop.sh update
+sudo bash tools/setup-linux-desktop.sh libime
+tools/build-libime.sh
+python3 tools/package-ime.py
+./build.sh release
+build/rhun .
+```
 tools/run-personal.sh 仅保留给开发测试使用独立配置，不是安装版的启动要求。
 
 ## 中文输入
@@ -18,7 +26,7 @@ Disable following to use the custom rhun toggle intentionally.
 
 Wayland 后端增加 text-input-v1 的激活、光标位置、预编辑与 UTF-8 提交支持。
 实际能否直接调用 Windows 输入法还取决于 WSLg 的输入法桥接，不能只凭协议存在确认可用。
-Settings 开关可直接启动**仅供 rhun 使用的应用内 Fcitx5 拼音引擎**：
+Settings 开关在 rhun 进程内启用 LibIME 拼音引擎。
 
 - 关闭 **Follow Windows input mode** 后，**Ctrl+Alt+Space** 切换中英文，或使用命令 **Input: Toggle Chinese Pinyin**；
   输入拼音后，候选词显示在光标附近。Ctrl+Space 在未被 Windows 截获时也可用。
@@ -33,10 +41,9 @@ Settings 开关可直接启动**仅供 rhun 使用的应用内 Fcitx5 拼音引�
 - 编辑器、终端和普通文本框使用同一输入通道；密码/token 框跳过拼音处理。
 - 预编辑不写入文件；提交后才成为可撤销的编辑。切换文件、窗格或失去焦点会取消组合。
 
-发布包包含引擎、词典、Python 与 D-Bus，普通安装会一同安装到 share/rhun/。
-配置、词频与缓存保存在 rhun 自身配置目录的 ime/ 下。使用私有 D-Bus，退出后结束；
-不安装系统软件，不设置全局输入法、不替换 WSLg，不连接或接管其他应用的输入法。
-终端子进程仍保留原桌面 D-Bus。它使用独立的 Linux 拼音词库，不共享 Windows 输入法词库。
+Linux 发布版静态链接 LibIME。rhun 汇编通过 C ABI 读取预编辑文字、候选和提交结果，
+并使用自己的候选框与输入焦点。普通安装把词典和模型安装到 share/rhun/。
+用户词频和自定义词条仍保存在 rhun 配置目录的 ime/data/fcitx5/pinyin/ 下。
 
 WSLg 下私有输入就绪后，现有窗口助手仅在当前 rhun 窗口获焦时转发物理按键，
 避免这些按键同时进入宿主输入法；内部中文和英文模式均使用该通道。
@@ -186,11 +193,11 @@ ime-verification.md.
 执行 tests/run.sh 和 python3 tests/terminal-font.py。
 新增覆盖中文协议提交、Windows 助手路由与取消、终端独立 PTY、Git 授权与取消、
 差异行映射、编辑与保存。
-项目内拼音验证：./tools/run-fcitx.sh /usr/bin/python3 tests/fcitx-protocol.py；
-./tools/run-fcitx.sh /usr/bin/python3 tests/fcitx-input.py。
-异常恢复：./tools/run-fcitx.sh /usr/bin/python3 tests/fcitx-failure.py。
-实机输入：./tools/run-fcitx.sh /usr/bin/python3 tests/fcitx-live.py --live，
-会打开唯一命名的测试窗口，用真实 Windows 按键验证中文候选、保存和最大化输入。
+构建带 LibIME 的版本并准备词库后，运行 `python3 tests/pinyin-input.py`
+验证候选、提交和焦点切换，运行 `python3 tests/installed-ime.py`
+验证正常安装、设置切换和词库缺失时的键盘恢复。
+`python3 tests/pinyin-live.py --live` 打开唯一命名的 WSLg 测试窗口，
+通过 Windows 按键验证候选、保存和最大化输入。
 
 ## Shared sidebar and terminal docking
 

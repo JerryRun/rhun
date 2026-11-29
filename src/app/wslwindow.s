@@ -49,7 +49,7 @@ FN wsl_window_input_dump
     mov rsi, [rip + ww_keys]
     call sb_push_u64
     mov rdi, rbx
-    call fcitx_host_dump
+    call pinyin_host_dump
     mov rdi, rbx
     mov esi, 10
     call sb_push_byte
@@ -212,7 +212,7 @@ FN wsl_window_tick
     jb .Lww_read_start
     add rax, 250
     mov [rip + ww_key_until], rax
-    call fcitx_active
+    call pinyin_active
     cmp dword ptr [rip + cfg_chinese_follow_host], 0
     je .Lww_heartbeat
     or eax, 2
@@ -288,7 +288,7 @@ FN wsl_window_tick
     cmp dword ptr [rip + ww_packet], 7
     jne .Lww_not_ime_state
     mov edi, [rip + ww_packet + 12]
-    call fcitx_follow_host
+    call pinyin_follow_host
     jmp .Lww_continue
 .Lww_not_ime_state:
     cmp dword ptr [rip + ww_packet], 6
@@ -312,7 +312,7 @@ FN wsl_window_tick
     jmp .Lww_tick_done
 .Lww_disconnect:
     mov edi, -1
-    call fcitx_follow_host
+    call pinyin_follow_host
     mov dword ptr [rip + wsl_window_keyboard], 0
     mov edi, [rip + ww_read]
     SYS SYS_close

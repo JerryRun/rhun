@@ -1,28 +1,22 @@
 #!/usr/bin/python3
-"""End-to-end private Fcitx keys through rhun's actual input/event loop."""
+"""End-to-end LibIME input through rhun's actual input/event loop."""
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-import dbus
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class FcitxInput(unittest.TestCase):
+class PinyinInput(unittest.TestCase):
     def run_editor(self, actions, shortcut=None):
-        # Each test uses the English start state on this test run's private bus.
-        bus = dbus.bus.BusConnection(os.environ['RHUN_FCITX_BUS_ADDRESS'])
-        controller = dbus.Interface(bus.get_object('org.fcitx.Fcitx5', '/controller'),
-                                    'org.fcitx.Fcitx.Controller1')
-        controller.Deactivate()
-        with tempfile.TemporaryDirectory(prefix='rhun-fcitx-') as tmp:
+        with tempfile.TemporaryDirectory(prefix='rhun-pinyin-') as tmp:
             work = Path(tmp)
             config = work/'config/rhun/config'
             config.parent.mkdir(parents=True)
             config.write_text('[ui]\nsidebar=false\nagents_panel=false\n'
-                '[editor]\n'
+                '[editor]\nchinese_input=true\nchinese_follow_host=false\n'
                 '[git]\nenabled=false\n[updates]\ncheck=false\n'
                 '[files]\nrestore_session=false\nrestore_project=false\n'
                 '[terminal]\nshell=/bin/sh\n')
@@ -30,7 +24,7 @@ class FcitxInput(unittest.TestCase):
                 with config.open('a') as stream:
                     stream.write('[editor]\nchinese_toggle_key=' + shortcut + '\n')
             script = work/'actions'
-            script.write_text('\n'.join(['cmd new_file', 'wait-input', *actions,
+            script.write_text('\n'.join(['cmd new_file', 'print-input', *actions,
                 'wait 200', 'quit', '']))
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(work/'config'),
                        XDG_STATE_HOME=str(work/'state'))
@@ -38,12 +32,14 @@ class FcitxInput(unittest.TestCase):
                 '1100x800', '--scale', '1', '--script', str(script)], env=env,
                 capture_output=True, text=True, timeout=20)
             self.assertEqual(run.returncode, 0, run.stderr)
-            return run.stdout
+            active, _, output = run.stdout.partition('\n')
+            self.assertEqual(active, '1', run.stderr + run.stdout)
+            return output
 
     def test_editor_commit_and_undo(self):
         out = self.run_editor(['key ctrl+space', 'wait 80', 'type zhongwen',
             'wait 350', 'echo preedit', 'print-doc',
-            'shot /tmp/rhun-fcitx-candidates.ppm', 'key space', 'wait 200',
+            'shot /tmp/rhun-pinyin-candidates.ppm', 'key space', 'wait 200',
             'echo committed', 'print-doc', 'key ctrl+z', 'wait 100', 'print-doc'])
         self.assertIn('preedit\n\n<eod>', out)
         self.assertIn('committed\n中文', out)
@@ -68,6 +64,15 @@ class FcitxInput(unittest.TestCase):
         out = self.run_editor(['key ctrl+space', 'wait 80', 'type zhongwen',
             'wait 200', 'key 2', 'wait 150', 'print-doc'])
         self.assertIn('中温', out)
+
+    def test_page_navigation(self):
+        out = self.run_editor(['key ctrl+alt+space', 'type shi',
+            'key PageDown', 'key PageUp', 'key space', 'print-doc',
+            'cmd new_file', 'type shi', 'key PageDown', 'key 1', 'print-doc'])
+        first, second, _ = out.split('<eod>')
+        self.assertTrue(first.strip(), out)
+        self.assertTrue(second.strip(), out)
+        self.assertNotEqual(first.strip(), second.strip(), out)
 
     def test_application_toggle_shortcut(self):
         out = self.run_editor(['key ctrl+alt+space', 'wait 100', 'type zhongwen',
@@ -116,7 +121,7 @@ class FcitxInput(unittest.TestCase):
 
     def test_window_focus_discards_composition(self):
         out = self.run_editor(['key ctrl+space', 'wait 80', 'type zhongwen',
-            'wait 200', 'focus out', 'wait 100', 'focus in', 'wait 100',
+            'wait 200', 'focus out', 'focus in',
             'key space', 'wait 150', 'print-doc'])
         self.assertNotIn('中文', out)
         self.assertNotIn('zhongwen', out)
@@ -146,7 +151,7 @@ class FcitxInput(unittest.TestCase):
     def test_find_field(self):
         out = self.run_editor(['type baseline', 'wait 100', 'cmd find',
             'wait 100', 'key ctrl+space', 'wait 80', 'type zhongwen', 'wait 150',
-            'key space', 'wait 150', 'shot /tmp/rhun-fcitx-find.ppm',
+            'key space', 'wait 150', 'shot /tmp/rhun-pinyin-find.ppm',
             'key Escape', 'wait 100', 'print-doc'])
         self.assertIn('baseline', out)
         self.assertNotIn('中文', out)

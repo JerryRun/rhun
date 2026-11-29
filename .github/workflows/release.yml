@@ -67,12 +67,15 @@ jobs:
         run: |
           python3 tests/linux-launch.py
           python3 tests/linux-launch.py --wayland
-      - name: Build
-        run: RHUN_DIST=1 ./build.sh release
-      - name: Bundle app-private Chinese input
+      - name: Build with LibIME and package the Pinyin data
         run: |
+          sudo bash tools/setup-linux-desktop.sh libime
+          tools/build-libime.sh
+          RHUN_DIST=1 ./build.sh release
           /usr/bin/python3 tests/package-ime.py
           /usr/bin/python3 tools/package-ime.py
+          /usr/bin/python3 tests/pinyin-input.py
+          RHUN_TEST_PINYIN=1 /usr/bin/python3 tests/git-auth.py
           /usr/bin/python3 tests/installed-ime.py
       - name: Pack
         run: |
@@ -88,6 +91,8 @@ jobs:
           cp assets/icons/rhun-512.png "$r/share/icons/hicolor/512x512/apps/rhun.png"
           mkdir -p "$r/share/rhun"
           cp -R build/ime-runtime "$r/share/rhun/ime"
+          mkdir -p "$r/share/rhun/ime/licenses/source"
+          cp build/libime-dev/{libime,fcitx5,kenlm}.tar.gz "$r/share/rhun/ime/licenses/source/"
           cp docs/linux-release.md "$r/README-WSL.md"
           cp LICENSE "$r/"
           cp assets/licenses/LICENSE-Unicode.txt "$r/"

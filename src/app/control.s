@@ -677,12 +677,12 @@ c_wait:
     xor eax, eax
     ret
 
-# wait-input: wait for the private input helper to become ready (at most 15 s).
+# wait-input: wait for the Pinyin backend to become ready (at most 15 s).
 c_wait_input:
     push r13
     call time_ms
     lea r13, [rax + 15000]
-1:  call fcitx_active
+1:  call pinyin_active
     test eax, eax
     jnz 2f
     call time_ms
@@ -1806,10 +1806,10 @@ c_print_doc:
     xor eax, eax
     ret
 
-# print-input: whether the private input helper is ready (0 or 1).
+# print-input: whether the Pinyin backend is ready (0 or 1).
 c_print_input:
     sub rsp, 8
-    call fcitx_active
+    call pinyin_active
     mov esi, eax
     lea rdi, [rip + out]
     call sb_push_u64

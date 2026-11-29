@@ -2165,7 +2165,7 @@ FN app_reload_config
     call config_load
     xor edi, edi
     call theme_settings_init
-    call fcitx_apply
+    call pinyin_apply
     # follow_system turned off in the file: theme becomes the theme shown, as in Settings, unless
     # theme was changed too
     test ebx, ebx
@@ -2347,6 +2347,7 @@ FN app_on_focus
 0:
     push rdi
     call keys_ime_cancel
+    call pinyin_tick
     mov edi, [rsp]
     call viewpic_window_focus
     mov edi, [rsp]
@@ -2478,7 +2479,7 @@ FN app_on_key
     mov edi, [rsp + 16]
     mov esi, [rsp + 8]
     mov edx, [rsp]
-    call fcitx_key
+    call pinyin_key
     pop rdx
     pop rsi
     pop rdi
@@ -2947,7 +2948,6 @@ FN app_timeout
 .p2align 3
 # app_timeout's parts: each fn() -> eax milliseconds until it needs a tick, or -1; 0-ended
 timeout_fns:
-    .quad fcitx_timeout
     .quad wsl_input_timeout
     .quad wsl_window_timeout
     .quad agents_timeout
@@ -3039,7 +3039,7 @@ FN app_tick
     call dg_tick
     call remote_tick            # remote hosts
     call wsl_input_tick
-    call fcitx_tick
+    call pinyin_tick
     call wsl_window_tick
     call keys_tick              # a chord's pause (keys.s)
     call newext_tick            # New Extension's steps (newext.s)
